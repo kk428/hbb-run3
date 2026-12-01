@@ -20,8 +20,9 @@ from hbb.corrections import (
     add_photon_weights,
     add_pileup_weight,
     add_ps_weight,
-    add_scalevar_3pt,
-    add_scalevar_7pt,
+    add_scalevar,
+    add_EWHiggs_weight,
+    add_VJets_corrections,
     apply_jerc,
     correct_met,
     correct_muons,
@@ -44,7 +45,8 @@ from .objects import (
     good_ak4jets,
     good_ak8jets,
     good_electrons,
-    good_muons,
+    loose_muons,
+    highpt_muons,
     good_photons,
     set_ak4jets,
     set_ak8jets,
@@ -83,14 +85,17 @@ def get_BDT_model(BDT_file: str):
         "FatJet1_phi",
         "FatJet1_eta",
         "FatJet1_msd",
-        "FatJet1_pnetMass",
-        "FatJet1_pnetTXbb",
-        "FatJet1_pnetTXcc",
-        "FatJet1_pnetTXqq",
-        "FatJet1_pnetTXgg",
         "VBFPair_mjj",
         "VBFPair_deta",
-        "Photon0_pt",
+        "FatJet1_ParTPQCD",
+        "FatJet1_ParTPXbb",
+        "FatJet1_ParTPXcc",
+        "FatJet1_ParTPXqq",
+        "FatJet1_ParTPXcs",
+        "FatJet1_ParTPXbbVsQCD",
+        "FatJet1_ParTPXccVsQCD",
+        "FatJet1_ParTPXbbXcc",
+        "FatJet1_ParTmassX2p",
         "Jet0_pt",
         "Jet0_eta",
         "Jet0_phi",
@@ -180,7 +185,7 @@ class categorizer(SkimmerABC):
         self._btag_cut = b_taggers[self._year]["AK4"][self._btagger][self._btag_wp]
         self._mupt_type = "ptcorr"
         if self._evaluate_BDT:
-            self.bdt_model = get_BDT_model("src/hbb/data/MultiClassBDT_23Oct25.ubj")
+            self.bdt_model = get_BDT_model("src/hbb/data/MultiBDT_3cat_26Jun12.json")
 
         with Path("src/hbb/muon_triggers.json").open() as f:
             self._muontriggers = json.load(f)
@@ -197,6 +202,8 @@ class categorizer(SkimmerABC):
 
         self.make_output = lambda: {
             "sumw": {},
+            "sumw_pdf": {},
+            "sumw_scalevar": {},
             "cutflow": Hist.new.StrCat([], growth=True, name="region", label="Region")
             .StrCat([], growth=True, name="dataset", label="Dataset")
             .Reg(15, 0, 15, name="cut", label="Cut index")
@@ -240,51 +247,91 @@ class categorizer(SkimmerABC):
         """
         return {var: self.process_shift(events, var) for var in total_variations}
 
-    def add_weights(
-        self, weights, events, dataset, btag_jets, muons=None, photons=None
-    ) -> tuple[dict, dict]:
-        """Adds weights and variations, saves totals for all norm preserving weights and variations"""
+    def add_common_weights(self, weights, events, dataset):
+        """
+        Add weights that are not region specific
+        """
+
         weights.add("genweight", events.genWeight)
+
+        if not self._skip_syst:
+            add_pileup_weight(weights, self._year, events.Pileup.nTrueInt)
+            add_ps_weight(weights, events.PSWeight)
+
+            add_EWHiggs_weight(weights, dataset, events.GenPart)
+            # TODO: Run 2 corrections currently implemented through preapproval, needs to be fixed by approval
+
+            add_VJets_corrections(weights, dataset, events.GenPart)
+            
+        return
+
+    def add_region_weights(
+        self, region, weights, events, btag_jets=None, muons=None, muon_type="", photons=None
+        ):
+        """
+        Add weights that are region specific, depending on objects queried.
+        Weights will be differentiated by "REGION{region}_" , which will be used for sorting in the partial_weight call
+        """
+
+        weight_str = f"REGION{region}_"
 
         btag_SF = ak.ones_like(events.run)
         if not self._skip_syst:
-            add_pileup_weight(weights, self._year, events.Pileup.nPU)
-            add_ps_weight(weights, events.PSWeight)
-            if not self._btag_eff:
+
+            if not self._btag_eff and btag_jets is not None:
                 btag_SF = add_btag_weights(
-                    weights, btag_jets, self._btagger, self._btag_wp, self._year
+                    weights, btag_jets, self._btagger, self._btag_wp, self._year, alt_str=weight_str
                 )
 
-            # Easier to save nominal weights for rest of MC with all of the syst names for grabbing columns in post-processing
-            # Need to fix
-            # flag_syst = ("Hto2B" in dataset) or ("Hto2C" in dataset) or ("VBFZto" in dataset)
-            # add_pdf_weight(weights, getattr(events, "LHEPdfWeight", None) if flag_syst else None)
-            # add_scalevar_7pt(
-            #     weights, getattr(events, "LHEScaleWeight", None) if flag_syst else None
-            # )
-            # add_scalevar_3pt(
-            #     weights, getattr(events, "LHEScaleWeight", None) if flag_syst else None
-            # )
-
             if muons is not None:
-                add_muon_weights(weights, self._year, muons, self._mupt_type)
+                add_muon_weights(weights, self._year, muons, self._mupt_type, muon_type, alt_str=weight_str)
+
             if photons is not None:
-                add_photon_weights(weights, self._year, photons)
+                add_photon_weights(weights, self._year, photons, alt_str=weight_str)
+
+        return btag_SF
+
+    def get_weight_dict(self, events, region, weights, dataset, output) -> tuple[dict, dict]:
+        """
+        Calculate the partial weights and the systematic variations for specified region.
+        Saved to dictionary to be output in skim files.
+        """
+
+        pdf_dict, scalevar_3_dict, scalevar_7_dict = {}, {}, {}
+        if not self._skip_syst:
+            # Saving variations and sums in the output vector for signal datasets
+            flag_syst = ("Hto2B" in dataset) or ("Hto2C" in dataset) or ("VBFZto" in dataset)
+            if flag_syst:
+                pdf_dict = add_pdf_weight(events.genWeight, events.LHEPdfWeight, output)
+                scalevar_3_dict = add_scalevar(events.genWeight, events.LHEScaleWeight, output, structure = "3pt")
+                scalevar_7_dict = add_scalevar(events.genWeight, events.LHEScaleWeight, output, structure = "7pt")
+
+        #Sort the region specific weights
+        include_weights = []
+        for weight_key in weights._weights.keys():
+            if "REGION" in weight_key:
+                if region in weight_key:
+                    include_weights.append(weight_key)
+            else:
+                include_weights.append(weight_key)
 
         logger.debug("weights", extra=weights._weights.keys())
-        # logger.debug(f"Weight statistics: {weights.weightStatistics!r}")
-
         # dictionary of all weights and variations
         weights_dict = {}
         # dictionary of total # events for norm preserving variations for normalization in postprocessing
         totals_dict = {}
 
         # nominal
-        weights_dict["weight"] = weights.weight()
+        weights_dict["weight"] = weights.partial_weight(include=include_weights)
 
         # systematics
         for systematic in weights.variations:
-            weights_dict[systematic] = weights.weight(modifier=systematic)
+            if "REGION" in systematic:
+                if region in systematic:
+                    syst_dict = systematic.replace(f"REGION{region}_", "")
+                    weights_dict[syst_dict] = weights.partial_weight(include=include_weights, modifier=systematic)
+            else:
+                weights_dict[systematic] = weights.partial_weight(include=include_weights, modifier=systematic)
 
         ###################### Normalization (Step 1) ######################
         # strip the year from the dataset name
@@ -294,10 +341,21 @@ class categorizer(SkimmerABC):
         for key, val in weights_dict.items():
             weights_dict[key] = val * weight_norm
 
-        # save the unnormalized weight, to confirm that it's been normalized in post-processing
-        weights_dict["weight_noxsec"] = weights.weight()
 
-        return weights_dict, totals_dict, btag_SF
+        for weight in include_weights:
+            weights_dict[f"weight_nonorm_{weight.replace(f'REGION{region}_', '')}"] = weights.partial_weight(include=[weight])
+
+        for weight in include_weights:
+            include_copy = include_weights.copy()
+            include_copy.remove(weight)
+            weights_dict[f"weight_nonorm_WITHOUT_{weight.replace(f'REGION{region}_', '')}"] = weights.partial_weight(include=include_copy)
+
+        # save the unnormalized weight, to confirm that it's been normalized in post-processing
+        weights_dict["weight_noxsec"] = weights.partial_weight(include=include_weights)
+
+        weights_dict_out = {**weights_dict, **pdf_dict, **scalevar_3_dict, **scalevar_7_dict}
+
+        return weights_dict_out, totals_dict
 
     def process_shift(self, events, shift_name):
 
@@ -306,8 +364,6 @@ class categorizer(SkimmerABC):
         selection = PackedSelection()
         output = self.make_output() if not self._btag_eff else self.make_btag_output()
         weights = Weights(None, storeIndividual=True)
-        weights_mu = Weights(None, storeIndividual=True)
-        weights_gamma = Weights(None, storeIndividual=True)
         if shift_name == "nominal" and not isRealData and not self._btag_eff:
             output["sumw"][dataset] = ak.sum(events.genWeight)
 
@@ -408,12 +464,15 @@ class categorizer(SkimmerABC):
             xbbfatjets = goodfatjets[ak.argsort(goodfatjets.ParTPXbbXcc, axis=1, ascending=False)]
 
         candidatejet = ak.firsts(xbbfatjets[:, 0:1])
-        subleadingjet = ak.firsts(xbbfatjets[:, 1:2])
+        
+        leftover_jets = xbbfatjets[:, 1:]
+        leftover_jets_bypt = leftover_jets[ak.argsort(leftover_jets.pt, axis=1, ascending=False)]
+        
+        subleadingjet = ak.firsts(leftover_jets_bypt[:, 0:1])
 
         selection.add(
             "minjetkin",
-            (candidatejet.pt >= 300) & (candidatejet.pt < 1200) & (candidatejet.msd >= 40.0)
-            # & (candidatejet.msd < 201.0)
+            (candidatejet.pt >= 300) & (candidatejet.pt < 1200)
             & (abs(candidatejet.eta) < 2.5),
         )
 
@@ -434,6 +493,7 @@ class categorizer(SkimmerABC):
         dR = jets.delta_r(candidatejet)
         ak4_opphem_ak8 = jets[dphi > np.pi / 2]
         ak4_outside_ak8 = jets[dR > 0.8]
+        ak4_outside_ak8_medB = jets[(dR > 0.8) & (getattr(jets, self._btagger) > self._btag_cut)]
 
         # ak4 closest to ak8
         ak4_closest_ak8 = ak.firsts(
@@ -481,21 +541,48 @@ class categorizer(SkimmerABC):
             var, direction = shift_name.split("_")
             self._mupt_type = f"{mupt_variations[var]}_{direction.lower()}"
 
-        goodmuon = good_muons(muons, self._mupt_type)
-        nmuons = ak.num(goodmuon, axis=1)
-        leadingmuon = ak.firsts(goodmuon)
-        ttbarmuon = ak.firsts(goodmuon[getattr(goodmuon, self._mupt_type) > 55.0])
+        loosemuon = loose_muons(muons, self._mupt_type)
+        highptmuon = highpt_muons(muons, self._mupt_type)
+        nmuons = ak.num(loosemuon, axis=1)
+        ttbarmuon = ak.firsts(loosemuon)
+        leadingmuon = loosemuon[:, :1]
+        ttbarmuon_sf = leadingmuon[getattr(leadingmuon, self._mupt_type) > 55.0]
         # low pt muons break sf (lower bound 15GeV)
+        # ak.firsts records array breaks the evaluator also, the inverse breaks selection.add
+            # TODO figure this out later
+
+        zmm_muons = highptmuon[:, :2]   #Collection to pass for sfs
+        zmm_lead = ak.firsts(zmm_muons[:, 0:1])
+        zmm_sublead = ak.firsts(zmm_muons[:, 1:2])
+        nmuons_zmm = ak.num(highptmuon, axis=1)
+
+        zmm_mll = (zmm_lead + zmm_sublead).mass
+        zmm_charge = zmm_lead.charge * zmm_sublead.charge   # >0 same sign, <0 opp sign
+        zmm_pt = getattr(zmm_lead, self._mupt_type) + getattr(zmm_sublead, self._mupt_type)
+
+        dR_leadm = goodfatjets.delta_r(zmm_lead)
+        dR_subleadm = goodfatjets.delta_r(zmm_sublead)
+        ak8_outside_dimuon = goodfatjets[(dR_leadm > 0.8) & (dR_subleadm > 0.8)]
+        nak8_zmm = ak.num(ak8_outside_dimuon, axis=1)
 
         goodelectron = good_electrons(events.Electron)
         nelectrons = ak.num(goodelectron, axis=1)
 
         selection.add("noleptons", (nmuons == 0) & (nelectrons == 0))
         selection.add("onemuon", (nmuons == 1) & (nelectrons == 0))
+        selection.add("twoloosemuon", (nmuons == 2) & (nelectrons == 0))
+        selection.add("twomuon_zmm", (nmuons_zmm == 2) & (nelectrons == 0))
         selection.add(
-            "muonkin", (getattr(leadingmuon, self._mupt_type) > 55.0) & (abs(leadingmuon.eta) < 2.1)
+            "muonkin_leadzmm", (getattr(zmm_lead, self._mupt_type) > 60.0)
         )
-        selection.add("muonDphiAK8", abs(leadingmuon.delta_phi(candidatejet)) > 2 * np.pi / 3)
+        selection.add(
+            "muonpairkin_zmm", (zmm_mll >= 80) & (zmm_mll <= 100) & (zmm_charge < 0) & (zmm_pt > 300)
+        )
+
+        selection.add(
+            "muonkin", (getattr(ttbarmuon, self._mupt_type) > 55.0) & (abs(ttbarmuon.eta) < 2.1)
+        )
+        selection.add("muonDphiAK8", abs(ttbarmuon.delta_phi(candidatejet)) > 2 * np.pi / 3)
 
         goodphotons = good_photons(events.Photon)
         nphotons = ak.num(goodphotons, axis=1)
@@ -520,14 +607,17 @@ class categorizer(SkimmerABC):
                 "FatJet1_phi": subleadingjet.phi,
                 "FatJet1_eta": subleadingjet.eta,
                 "FatJet1_msd": subleadingjet.msd,
-                "FatJet1_pnetMass": subleadingjet.pnetmass,
-                "FatJet1_pnetTXbb": subleadingjet.particleNet_XbbVsQCD,
-                "FatJet1_pnetTXcc": subleadingjet.particleNet_XccVsQCD,
-                "FatJet1_pnetTXqq": subleadingjet.particleNet_XqqVsQCD,
-                "FatJet1_pnetTXgg": subleadingjet.particleNet_XggVsQCD,
                 "VBFPair_mjj": vbf_mjj,
                 "VBFPair_deta": vbf_deta,
-                "Photon0_pt": vgammaphoton.pt,
+                "FatJet1_ParTPQCD": subleadingjet.ParTPQCD,
+                "FatJet1_ParTPXbb": subleadingjet.ParTPXbb,
+                "FatJet1_ParTPXcc": subleadingjet.ParTPXcc,
+                "FatJet1_ParTPXqq": subleadingjet.ParTPXqq,
+                "FatJet1_ParTPXcs": subleadingjet.ParTPXcs,
+                "FatJet1_ParTPXbbVsQCD": subleadingjet.ParTPXbbVsQCD,
+                "FatJet1_ParTPXccVsQCD": subleadingjet.ParTPXccVsQCD,
+                "FatJet1_ParTPXbbXcc": subleadingjet.ParTPXbbXcc,
+                "FatJet1_ParTmassX2p": subleadingjet.ParTmassX2p,
                 "Jet0_pt": jet1_away.pt,
                 "Jet0_eta": jet1_away.eta,
                 "Jet0_phi": jet1_away.phi,
@@ -581,19 +671,32 @@ class categorizer(SkimmerABC):
         if isRealData:
             genflavor = ak.zeros_like(candidatejet.pt)
             genBosonPt = ak.zeros_like(candidatejet.pt)
+            genflavor_V = ak.zeros_like(candidatejet.pt)
+            genBosonPt_V = ak.zeros_like(candidatejet.pt)
         else:
+
+            self.add_common_weights(weights, events, dataset)
             # signal regions
-            weights_dict, totals_temp, btag_SF = self.add_weights(
-                weights, events, dataset, ak4_opphem_ak8
+            btag_SF = self.add_region_weights(
+                "signal", weights, events, btag_jets=ak4_outside_ak8
             )
             # muon region
-            weights_dict_mu, totals_temp_mu, btag_SF_mu = self.add_weights(
-                weights_mu, events, dataset, ak4_outside_ak8, muons=ttbarmuon
+            btag_SF_mu = self.add_region_weights(
+                "control-tt", weights, events, btag_jets=ak4_outside_ak8, muons=ttbarmuon_sf, muon_type="loose"
             )
             # gamma region
-            weights_dict_gamma, totals_temp_gamma, btag_SF_gamma = self.add_weights(
-                weights_gamma, events, dataset, ak4_outside_ak8, photons=vgammaphoton
+            btag_SF_gamma = self.add_region_weights(
+                "control-zgamma", weights, events, btag_jets=ak4_outside_ak8, photons=vgammaphoton
             )
+            # zmumu muon region 
+            btag_SF_zmm = self.add_region_weights(
+                "control-zmumu", weights, events, muons=zmm_muons, muon_type="highpt"
+            )
+
+            weights_dict, totals_temp = self.get_weight_dict(events, "signal", weights, dataset, output)
+            weights_dict_mu, totals_temp_mu = self.get_weight_dict(events, "control-tt", weights, dataset, output)
+            weights_dict_gamma, totals_temp_gamma = self.get_weight_dict(events, "control-zgamma", weights, dataset, output)
+            weights_dict_zmm, totals_temp_zmm = self.get_weight_dict(events, "control-zmumu", weights, dataset, output)
 
             for d, gen_func in gen_selection_dict.items():
                 if d in dataset:
@@ -602,62 +705,44 @@ class categorizer(SkimmerABC):
 
             bosons = getBosons(events.GenPart)
             matchedBoson = candidatejet.nearest(bosons, axis=None, threshold=0.8)
+            matchedBoson_V = subleadingjet.nearest(bosons, axis=None, threshold=0.8)
+            
             match_mask = (abs(candidatejet.pt - matchedBoson.pt) / matchedBoson.pt < 0.5) & (
                 abs(candidatejet.msd - matchedBoson.mass) / matchedBoson.mass < 0.3
             )
+            match_mask_V = (abs(subleadingjet.pt - matchedBoson_V.pt) / matchedBoson_V.pt < 0.5) & (
+                abs(subleadingjet.msd - matchedBoson_V.mass) / matchedBoson_V.mass < 0.3
+            )
+            
             selmatchedBoson = ak.mask(matchedBoson, match_mask)
+            selmatchedBoson_V = ak.mask(matchedBoson_V, match_mask_V)
+            
             genflavor = bosonFlavor(selmatchedBoson)
-            genBosonPt = ak.fill_none(ak.firsts(bosons.pt), 0)
+            genflavor_V = bosonFlavor(selmatchedBoson_V)
+            
+            genBosonPt = ak.fill_none(selmatchedBoson.pt, 0)
+            genBosonPt_V = ak.fill_none(selmatchedBoson_V.pt, 0)
 
         # softdrop mass, 0 for genflavor == 0
         msd_matched = candidatejet.msd * (genflavor > 0) + candidatejet.msd * (genflavor == 0)
+        msd_matched_V = subleadingjet.msd * (genflavor_V > 0) + subleadingjet.msd * (genflavor_V == 0)
+        
+        signal_all = [
+                "trigger",
+                "lumimask",
+                "metfilter",
+                "ak4jetveto",
+                "minjetkin",
+                "antiak4btagMedium",
+                "lowmet",
+                "noleptons",
+            ]
 
         regions = {
-            "signal-all": [
-                "trigger",
-                "lumimask",
-                "metfilter",
-                "ak4jetveto",
-                "minjetkin",
-                "antiak4btagMediumOppHem",
-                "lowmet",
-                "noleptons",
-            ],
-            "signal-ggf": [
-                "trigger",
-                "lumimask",
-                "metfilter",
-                "ak4jetveto",
-                "minjetkin",
-                "antiak4btagMediumOppHem",
-                "lowmet",
-                "noleptons",
-                "notvbf",
-                "not2FJ",
-            ],
-            "signal-vh": [
-                "trigger",
-                "lumimask",
-                "metfilter",
-                "ak4jetveto",
-                "minjetkin",
-                "antiak4btagMediumOppHem",
-                "lowmet",
-                "noleptons",
-                "notvbf",
-                "2FJ",
-            ],
-            "signal-vbf": [
-                "trigger",
-                "lumimask",
-                "metfilter",
-                "ak4jetveto",
-                "minjetkin",
-                "antiak4btagMediumOppHem",
-                "lowmet",
-                "noleptons",
-                "isvbf",
-            ],
+            "signal-all": signal_all.copy(),
+            "signal-ggf": signal_all.copy() + ["notvbf", "not2FJ"],
+            "signal-vh": signal_all.copy() + ["notvbf", "2FJ"],
+            "signal-vbf": signal_all.copy() + ["isvbf"],
             "control-tt": [
                 "muontrigger",
                 "lumimask",
@@ -677,60 +762,27 @@ class categorizer(SkimmerABC):
                 "atleastonephoton",
                 "antiak4btagMedium",
             ],
+            "control-zmumu": [
+                "muontrigger",
+                "lumimask",
+                "metfilter",
+                "twoloosemuon",
+                "twomuon_zmm",
+                "muonkin_leadzmm",
+                "muonpairkin_zmm",
+            ],
         }
         if self._evaluate_BDT:
+            #replace orthogonality cuts with BDT score
             regions.update(
                 {
-                    "signal-ggf-BDT": [
-                        "trigger",
-                        "lumimask",
-                        "metfilter",
-                        "ak4jetveto",
-                        "minjetkin",
-                        "antiak4btagMediumOppHem",
-                        "lowmet",
-                        "noleptons",
-                        # "notvbf",
-                        # "not2FJ",
-                        "BDTisggF",
-                    ],
-                    "signal-vh-BDT": [
-                        "trigger",
-                        "lumimask",
-                        "metfilter",
-                        "ak4jetveto",
-                        "minjetkin",
-                        "antiak4btagMediumOppHem",
-                        "lowmet",
-                        "noleptons",
-                        # "notvbf",
-                        # "2FJ",
-                        "BDTisVH",
-                    ],
-                    "signal-vbf-BDT": [
-                        "trigger",
-                        "lumimask",
-                        "metfilter",
-                        "ak4jetveto",
-                        "minjetkin",
-                        "antiak4btagMediumOppHem",
-                        "lowmet",
-                        "noleptons",
-                        # "isvbf",
-                        "BDTisVBF",
-                    ],
+                    "signal-ggf-BDT": [x for x in regions["signal-ggf"] if x not in ["notvbf", "not2FJ"]] + ["BDTisggF"],
+                    "signal-vh-BDT": [x for x in regions["signal-vh"] if x not in ["notvbf", "2FJ"]] + ["BDTisVH"],
+                    "signal-vbf-BDT": [x for x in regions["signal-vbf"] if x not in ["isvbf"]] + ["BDTisVBF"],
                 }
             )
 
-        btag_eff_cuts = [
-            "trigger",
-            "lumimask",
-            "metfilter",
-            "ak4jetveto",
-            "minjetkin",
-            "lowmet",
-            "noleptons",
-        ]
+        btag_eff_cuts = [x for x in regions["signal-all"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
 
         tic = time.time()
 
@@ -743,6 +795,13 @@ class categorizer(SkimmerABC):
                 egamma_trigger_booleans[t] = events.HLT[t]
             else:
                 egamma_trigger_booleans[t] = ak.values_astype(ak.zeros_like(events.run), bool)
+
+        jetmet_trigger_booleans = {}
+        for t in self._triggers[self._year]:
+            if t in events.HLT.fields:
+                jetmet_trigger_booleans[t] = events.HLT[t]
+            else:
+                jetmet_trigger_booleans[t] = ak.values_astype(ak.zeros_like(events.run), bool)
 
         if self._btag_eff:
             cut = selection.all(*btag_eff_cuts)
@@ -763,12 +822,18 @@ class categorizer(SkimmerABC):
             output_array = {
                 "GenBoson_pt": genBosonPt,
                 "GenFlavor": genflavor,
+                "GenBoson_V_pt": genBosonPt_V,
+                "GenFlavor_V": genflavor_V,
                 "nFatJet": ak.num(goodfatjets, axis=1),
                 "nJet": ak.num(goodjets, axis=1),
+                "nJet_outsideFatJet0": ak.num(ak4_opphem_ak8, axis=1),
+                "nJet_opphemFatJet0": ak.num(ak4_outside_ak8, axis=1),
+                "nJet_outsideFatJet0_medBtag": ak.num(ak4_outside_ak8_medB, axis=1),
                 "FatJet0_pt": candidatejet.pt,
                 "FatJet0_phi": candidatejet.phi,
                 "FatJet0_eta": candidatejet.eta,
                 "FatJet0_msd": candidatejet.msd,
+                "FatJet0_msd_rho": candidatejet.qcdrho,
                 "FatJet0_msdmatched": msd_matched,
                 "FatJet0_n2b1": candidatejet.n2b1,
                 "FatJet0_n3b1": candidatejet.n3b1,
@@ -783,6 +848,8 @@ class categorizer(SkimmerABC):
                 "FatJet1_phi": subleadingjet.phi,
                 "FatJet1_eta": subleadingjet.eta,
                 "FatJet1_msd": subleadingjet.msd,
+                "FatJet1_msdmatched": msd_matched_V,
+                "FatJet1_msd_rho": subleadingjet.qcdrho,
                 "FatJet1_pnetMass": subleadingjet.pnetmass,
                 "FatJet1_pnetTXbb": subleadingjet.particleNet_XbbVsQCD,
                 "FatJet1_pnetTXcc": subleadingjet.particleNet_XccVsQCD,
@@ -798,9 +865,28 @@ class categorizer(SkimmerABC):
                 "genWeight": gen_weight,
                 **gen_variables,
                 **egamma_trigger_booleans,
+                **jetmet_trigger_booleans,
             }
             if self._evaluate_BDT:
                 output_array.update({"BDT_score": bdt_scores})
+
+            output_array_zmm = {
+                "Zmm_MuonLead_pt": (getattr(zmm_lead, self._mupt_type)),
+                "Zmm_MuonLead_eta": zmm_lead.eta,
+                "Zmm_MuonLead_phi": zmm_lead.phi,
+                "Zmm_MuonLead_charge": zmm_lead.charge,
+
+                "Zmm_MuonSublead_pt": (getattr(zmm_sublead, self._mupt_type)),
+                "Zmm_MuonSubLead_eta": zmm_sublead.eta,
+                "Zmm_MuonSubLead_phi": zmm_sublead.phi,
+                "Zmm_MuonSubLead_charge": zmm_sublead.charge,
+
+                "Zmm_MuonPair_mll": zmm_mll,
+                "Zmm_MuonPair_pt": zmm_pt,
+
+                "Zmm_nak8": nak8_zmm,
+                "Zmm_ntightPhotons": ntightphotons,
+            }
 
             # reduced output array for energy variation shift
             energy_var_array = {
@@ -809,6 +895,7 @@ class categorizer(SkimmerABC):
                 "FatJet0_pt": candidatejet.pt,
                 "FatJet0_msd": candidatejet.msd,
                 "FatJet0_msdmatched": msd_matched,
+                "FatJet0_msd_rho": candidatejet.qcdrho,
                 "FatJet0_pnetTXbb": candidatejet.particleNet_XbbVsQCD,
                 "FatJet0_pnetTXcc": candidatejet.particleNet_XccVsQCD,
                 "FatJet0_pnetXbbXcc": candidatejet.pnetXbbXcc,
@@ -827,6 +914,10 @@ class categorizer(SkimmerABC):
                     "FatJet0_ParTPXbbVsQCD": candidatejet.ParTPXbbVsQCD,
                     "FatJet0_ParTPXccVsQCD": candidatejet.ParTPXccVsQCD,
                     "FatJet0_ParTPXbbXcc": candidatejet.ParTPXbbXcc,
+                    "FatJet0_ParTPTopbWq": candidatejet.ParTPTopbWq,
+                    "FatJet0_ParTPTopbWqq": candidatejet.ParTPTopbWqq,
+                    "FatJet0_ParTmassGeneric_rho": candidatejet.ParTmassGeneric_rho,
+                    "FatJet0_ParTmassX2p_rho": candidatejet.ParTmassX2p_rho,
                     "FatJet0_ParTmassGeneric": candidatejet.ParTmassGeneric,
                     "FatJet0_ParTmassX2p": candidatejet.ParTmassX2p,
                     "FatJet1_ParTPQCD": subleadingjet.ParTPQCD,
@@ -837,8 +928,12 @@ class categorizer(SkimmerABC):
                     "FatJet1_ParTPXbbVsQCD": subleadingjet.ParTPXbbVsQCD,
                     "FatJet1_ParTPXccVsQCD": subleadingjet.ParTPXccVsQCD,
                     "FatJet1_ParTPXbbXcc": subleadingjet.ParTPXbbXcc,
+                    "FatJet1_ParTPTopbWq": subleadingjet.ParTPTopbWq,
+                    "FatJet1_ParTPTopbWqq": subleadingjet.ParTPTopbWqq,
                     "FatJet1_ParTmassGeneric": subleadingjet.ParTmassGeneric,
                     "FatJet1_ParTmassX2p": subleadingjet.ParTmassX2p,
+                    "FatJet1_ParTmassGeneric_rho": subleadingjet.ParTmassGeneric_rho,
+                    "FatJet1_ParTmassX2p_rho": subleadingjet.ParTmassX2p_rho,
                 }
                 output_array = {**output_array, **parT_array}
 
@@ -846,6 +941,10 @@ class categorizer(SkimmerABC):
                     "FatJet0_ParTPXbbVsQCD": candidatejet.ParTPXbbVsQCD,
                     "FatJet0_ParTPXccVsQCD": candidatejet.ParTPXccVsQCD,
                     "FatJet0_ParTPXbbXcc": candidatejet.ParTPXbbXcc,
+                    "FatJet0_ParTmassGeneric": candidatejet.ParTmassGeneric,
+                    "FatJet0_ParTmassX2p": candidatejet.ParTmassX2p,
+                    "FatJet0_ParTmassGeneric_rho": candidatejet.ParTmassGeneric_rho,
+                    "FatJet0_ParTmassX2p_rho": candidatejet.ParTmassX2p_rho,
                 }
                 energy_var_array = {**energy_var_array, **energy_var_array_parT}
 
@@ -889,6 +988,8 @@ class categorizer(SkimmerABC):
                 "JetClosestFatJet0_eta": ak4_closest_ak8.eta,
                 "JetClosestFatJet0_phi": ak4_closest_ak8.phi,
                 "JetClosestFatJet0_mass": ak4_closest_ak8.mass,
+                "JetClosestFatJet0_dR": ak4_closest_ak8.delta_r(candidatejet),
+                "JetClosestFatJet0_dijetMass": (ak4_closest_ak8 + candidatejet).mass,
             }
 
         def skim(region, output_array):
@@ -953,7 +1054,10 @@ class categorizer(SkimmerABC):
                         skim(region, ak.zip({**output_array, **output_array_extra}, depth_limit=1))
                     else:
                         if isRealData:
-                            skim(region, ak.zip(output_array, depth_limit=1))
+                            if region == "control-zmumu":
+                                skim(region, ak.zip({**output_array, **output_array_zmm}, depth_limit=1))
+                            else:
+                                skim(region, ak.zip(output_array, depth_limit=1))
                         else:
                             if "signal" in region:
                                 skim(
@@ -978,6 +1082,16 @@ class categorizer(SkimmerABC):
                                 skim(
                                     region,
                                     ak.zip({**output_array, **weights_dict_gamma}, depth_limit=1),
+                                )
+                            elif region == "control-zmumu":
+                                output_array["weight"] = (
+                                    ak.ones_like(events.run)
+                                    if isRealData
+                                    else weights_dict_zmm["weight"]
+                                )
+                                skim(
+                                    region,
+                                    ak.zip({**output_array, **output_array_zmm, **weights_dict_zmm}, depth_limit=1),
                                 )
 
             else:  # energy variation shift case
@@ -1011,6 +1125,18 @@ class categorizer(SkimmerABC):
                                     region,
                                     ak.zip(
                                         {**energy_var_array, **weights_dict_gamma}, depth_limit=1
+                                    ),
+                                )
+                            elif region == "control-zmumu":
+                                output_array["weight"] = (
+                                    ak.ones_like(events.run)
+                                    if isRealData
+                                    else weights_dict_zmm["weight"]
+                                )
+                                skim(
+                                    region,
+                                    ak.zip(
+                                        {**energy_var_array, **output_array_zmm, **weights_dict_zmm}, depth_limit=1
                                     ),
                                 )
 

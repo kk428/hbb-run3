@@ -1,0 +1,32 @@
+{
+    "data_obs_name": "Muondata",
+    "observable": {
+        "name": "mll",
+        "branch_name": "Zmm_MuonPair_mll",
+        "min": 60,
+        "max": 120,
+        "nbins": 30
+    },
+
+    "categories": {
+        "zmmcr": {
+            "name": "control-zmumu",
+            "bins": [300, 1200],
+            "bin_branch": "Zmm_MuonPair_pt",
+            "bin_prefix": "pt",
+            "tfmc_order": { 
+                "bb": {"pt": 0, "rho": 1 },
+                "cc": {"pt": 0, "rho": 1 }
+            },
+            "tfres_order": { 
+                "bb": {"pt": 0, "rho": 0 },
+                "cc": {"pt": 0, "rho": 0 }
+            }
+        }
+    },
+
+    "pt_min_scale": 300.0,
+    "do_systematics": false,
+    "active_systematics": [],
+    "samples_qq": ["Wjets", "Zjets"]
+}

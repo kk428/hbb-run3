@@ -91,6 +91,7 @@ xsecs["GluGluHto2B_PT-200_M-125"] = 0.5246 * (43.92 / 27.8) * BR_HBB
 xsecs["GluGluHto2C_PT-200_M-125"] = 0.5247 * (43.92 / 27.8) * BR_HCC
 # https://twiki.cern.ch/twiki/bin/view/LHCPhysics/LHCHWG136TeVxsec_extrap
 xsecs["VBFHto2B_M-125_dipoleRecoilOn"] = 4.078 * BR_HBB  # 2.34
+xsecs["VBFHto2B_M-125"] = 4.078 * BR_HBB  # 2.34
 xsecs["VBFHto2C_M-125"] = 4.078 * BR_HCC  # 2.34
 xsecs["WminusH_Hto2B_Wto2Q_M-125"] = 0.8889 * BR_WQQ * BR_HBB  # 0.349
 xsecs["WminusH_Hto2C_Wto2Q_M-125"] = 0.8889 * BR_WQQ * BR_HCC
@@ -124,7 +125,7 @@ xsecs["Zto2Q-4Jets_HT-400to600"] = 124.1
 xsecs["Zto2Q-4Jets_HT-600to800"] = 27.28
 xsecs["Zto2Q-4Jets_HT-800"] = 14.57
 
-#LO v15 binning - From Zichun running genZSecAnalyzer
+# LO v15 binning - From Zichun running genZSecAnalyzer
 xsecs["Wto2Q-3Jets_Bin-HT-100to400"] = 16120
 xsecs["Wto2Q-3Jets_Bin-HT-400to800"] = 354.2
 xsecs["Wto2Q-3Jets_Bin-HT-800to1500"] = 29.6
@@ -169,7 +170,7 @@ xsecs["Zto2Nu-4Jets_HT-200to400"] = 75.96
 xsecs["Zto2Nu-4Jets_HT-400to800"] = 13.19
 xsecs["Zto2Nu-4Jets_HT-800to1500"] = 1.364
 
-#NLO v15 - From Zichun running genZSecAnalyzer
+# NLO v15 - From Zichun running genZSecAnalyzer
 xsecs["Wto2Q-2Jets_Bin-PTQQ-100"] = 1751.0
 xsecs["Wto2Q-2Jets_Bin-PTQQ-200"] = 164.3
 xsecs["Wto2Q-2Jets_Bin-PTQQ-400"] = 9.205
@@ -185,17 +186,57 @@ xsecs["WtoLNu-2Jets_0J"] = 55760.0
 xsecs["WtoLNu-2Jets_1J"] = 9529.0
 xsecs["WtoLNu-2Jets_2J"] = 3532.0
 
-xsecs["DYto2L-2Jets_MLL-50-PTLL-40to100_1J"] = 475.3
-xsecs["DYto2L-2Jets_MLL-50-PTLL-100to200_1J"] = 45.42
-xsecs["DYto2L-2Jets_MLL-50-PTLL-200to400_1J"] = 3.382
-xsecs["DYto2L-2Jets_MLL-50-PTLL-400to600_1J"] = 0.1162
-xsecs["DYto2L-2Jets_MLL-50-PTLL-600_1J"] = 0.01392
+xsecs["DYto2L-2Jets_MLL-50_PTLL-40to100_1J"] = 475.3
+xsecs["DYto2L-2Jets_MLL-50_PTLL-100to200_1J"] = 45.42
+xsecs["DYto2L-2Jets_MLL-50_PTLL-200to400_1J"] = 3.382
+xsecs["DYto2L-2Jets_MLL-50_PTLL-400to600_1J"] = 0.1162
+xsecs["DYto2L-2Jets_MLL-50_PTLL-600_1J"] = 0.01392
 
-xsecs["DYto2L-2Jets_MLL-50-PTLL-40to100_2J"] = 179.3
-xsecs["DYto2L-2Jets_MLL-50-PTLL-100to200_2J"] = 51.68
-xsecs["DYto2L-2Jets_MLL-50-PTLL-200to400_2J"] = 7.159
-xsecs["DYto2L-2Jets_MLL-50-PTLL-400to600_2J"] = 0.4157
-xsecs["DYto2L-2Jets_MLL-50-PTLL-600_2J"] = 0.07019
+xsecs["DYto2L-2Jets_MLL-50_PTLL-40to100_2J"] = 179.3
+xsecs["DYto2L-2Jets_MLL-50_PTLL-100to200_2J"] = 51.68
+xsecs["DYto2L-2Jets_MLL-50_PTLL-200to400_2J"] = 7.159
+xsecs["DYto2L-2Jets_MLL-50_PTLL-400to600_2J"] = 0.4157
+xsecs["DYto2L-2Jets_MLL-50_PTLL-600_2J"] = 0.07019
+
+xsecs["DYto2E-2Jets_MLL-50_0J"] = 1684.0
+xsecs["DYto2E-2Jets_MLL-50_1J"] = 318.5
+xsecs["DYto2E-2Jets_MLL-50_2J"] = 120.7	
+xsecs["DYto2Mu-2Jets_MLL-50_0J"] = 1684.0
+xsecs["DYto2Mu-2Jets_MLL-50_1J"] = 318.5
+xsecs["DYto2Mu-2Jets_MLL-50_2J"] = 120.7	
+xsecs["DYto2Tau-2Jets_MLL-50_0J"] = 1684.0
+xsecs["DYto2Tau-2Jets_MLL-50_1J"] = 318.5
+xsecs["DYto2Tau-2Jets_MLL-50_2J"] = 120.7 	
+
+# VGammaLep - 22/23
+xsecs["DYGto2LG-1Jets_MLL-50_PTG-100to200"] = 0.3493
+xsecs["DYGto2LG-1Jets_MLL-50_PTG-10to100"] = 126.6
+xsecs["DYGto2LG-1Jets_MLL-50_PTG-200to400"] = 0.04331
+xsecs["DYGto2LG-1Jets_MLL-50_PTG-400to600"] = 0.00313
+xsecs["DYGto2LG-1Jets_MLL-50_PTG-600"] = 0.0006528
+
+# VGammaLep - 2024 (DYG + WGtoLNuG new binning) - xsecs TODO: get from McM
+xsecs["DYGto2LG-1Jets_Bin-MLL-50-PTG-100"] = 0.3942  # TODO
+xsecs["DYGto2LG-1Jets_Bin-MLL-50-PTG-200"] = 0.04738  # TODO
+xsecs["DYGto2LG-1Jets_Bin-MLL-50-PTG-400"] = 0.003741  # TODO
+xsecs["DYGto2LG-1Jets_Bin-MLL-50-PTG-600"] = 0.0006443  # TODO
+xsecs["WGtoLNuG-1Jets_Bin-PTG-100"] = 2.556  # TODO
+xsecs["WGtoLNuG-1Jets_Bin-PTG-200"] = 0.3179  # TODO
+xsecs["WGtoLNuG-1Jets_Bin-PTG-400"] = 0.02661  # TODO
+xsecs["WGtoLNuG-1Jets_Bin-PTG-600"] = 0.004734  # TODO
+xsecs["WGtoLNuG-1Jets"] = 671.5  # TODO
+
+# VGammaHad - 2024 (ZGto2QG + WGto2QG new binning) - xsecs TODO: get from McM
+xsecs["ZGto2QG-1Jets_Bin-PTG-100"] = 2.251  # TODO
+xsecs["ZGto2QG-1Jets_Bin-PTG-200"] = 0.282  # TODO
+xsecs["ZGto2QG-1Jets_Bin-PTG-400"] = 0.0228  # TODO
+xsecs["ZGto2QG-1Jets_Bin-PTG-600"] = 0.003966  # TODO
+xsecs["ZGto2QG-1Jets"] = 141.5  # TODO
+xsecs["WGto2QG-1Jets_Bin-PTG-100"] = 4.67  # TODO
+xsecs["WGto2QG-1Jets_Bin-PTG-200"] = 0.6297  # TODO
+xsecs["WGto2QG-1Jets_Bin-PTG-400"] = 0.0547  # TODO
+xsecs["WGto2QG-1Jets_Bin-PTG-600"] = 0.009761  # TODO
+xsecs["WGto2QG-1Jets"] = 291.2  # TODO
 
 # LO
 xsecs["WtoLNu-4Jets"] = 55390.0

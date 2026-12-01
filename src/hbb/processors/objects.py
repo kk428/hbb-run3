@@ -46,7 +46,7 @@ def tight_photons(photons: PhotonArray):
     return photons[sel]
 
 
-def good_muons(muons: MuonArray, pt_type):
+def loose_muons(muons: MuonArray, pt_type):
     sel = (
         (getattr(muons, pt_type) > 10)
         & (np.abs(muons.eta) < 2.4)
@@ -58,6 +58,17 @@ def good_muons(muons: MuonArray, pt_type):
         )
     )
     return muons[sel]
+
+def highpt_muons(muons: MuonArray, pt_type):
+    
+    loosemuons = loose_muons(muons, pt_type)
+
+    sel = (
+        (getattr(loosemuons, pt_type) > 30)
+        & (loosemuons.highPtId == 2) #1=pass tracker highPtId, 2=pass global highPtId
+        & (loosemuons.isGlobal)
+    )
+    return loosemuons[sel]
 
 
 def good_electrons(electrons: ElectronArray):
@@ -147,6 +158,8 @@ def set_ak8jets(fatjets: FatJetArray, isRealData: bool, year: str, nano_version:
         fatjets["ParTPXcc"] = fatjets.globalParT3_Xcc
         fatjets["ParTPXcs"] = fatjets.globalParT3_Xcs
         fatjets["ParTPXqq"] = fatjets.globalParT3_Xqq
+        fatjets["ParTPTopbWq"] = fatjets.globalParT3_TopbWq
+        fatjets["ParTPTopbWqq"] = fatjets.globalParT3_TopbWqq
 
         fatjets["ParTPXbbVsQCD"] = fatjets.globalParT3_Xbb / (
             fatjets.globalParT3_Xbb + fatjets.globalParT3_QCD
@@ -165,6 +178,9 @@ def set_ak8jets(fatjets: FatJetArray, isRealData: bool, year: str, nano_version:
         fatjets["ParTmassX2p"] = (
             fatjets.globalParT3_massCorrX2p * (1 - fatjets.rawFactor) * fatjets.mass
         )
+
+        fatjets["ParTmassGeneric_rho"] = 2 * np.log(fatjets.ParTmassGeneric / fatjets.pt)
+        fatjets["ParTmassX2p_rho"] = 2 * np.log(fatjets.ParTmassX2p / fatjets.pt)
 
     fatjets["msd"] = fatjets.msoftdrop
     fatjets["qcdrho"] = 2 * np.log(fatjets.msd / fatjets.pt)
