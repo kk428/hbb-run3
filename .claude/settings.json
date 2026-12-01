@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(condor_submit:*)",
+      "Bash(condor_rm:*)",
+      "Bash(python src/condor/submit_from_yaml.py:*)",
+      "Bash(nohup python src/condor/submit_from_yaml.py:*)",
+      "Bash(python src/condor/submit.py:*)",
+      "Bash(git push:*)",
+      "Bash(git reset:*)",
+      "Bash(git checkout:*)",
+      "Bash(rm -rf:*)",
+      "Bash(eosrm:*)",
+      "Bash(xrdfs:*)"
+    ],
+    "allow": [
+      "Bash(scripts/test_one.sh:*)",
+      "Bash(python scripts/collect_errors.py:*)",
+      "Bash(git diff:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python .claude/hooks/lint_edit.py"
+          }
+        ]
+      }
+    ]
+  }
+}
