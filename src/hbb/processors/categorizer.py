@@ -81,6 +81,8 @@ def get_BDT_model(BDT_file: str):
         "FatJet0_eta",
         "FatJet0_n2b1",
         "FatJet0_n3b1",
+        "FatJet1_n2b1",
+        "FatJet1_n3b1",
         "FatJet1_pt",
         "FatJet1_phi",
         "FatJet1_eta",
@@ -235,12 +237,13 @@ class categorizer(SkimmerABC):
         Muon Energy: `MuonPTScale and MuonPTResolution` defined in mupt_variations
         Jet Energy: `JES, JER, UES` defined in jerc_variations
         """
-        total_variations = (
-            ["nominal"]
-            + [f"{var}_{dir}" for var in jerc_variations for dir in ["Up", "Down"]]
-            + [f"{var}_{dir}" for var in mupt_variations for dir in ["Up", "Down"]]
-        )
-
+        total_variations = ["nominal"]  # only nominal needed for now; restore below for systematics
+        # total_variations = (
+        #     ["nominal"]
+        #     + [f"{var}_{dir}" for var in jerc_variations for dir in ["Up", "Down"]]
+        #     + [f"{var}_{dir}" for var in mupt_variations for dir in ["Up", "Down"]]
+        # )
+        
         """
         run processor for each shift defined in total_variations
         return output as dict {variation: output}
@@ -278,6 +281,8 @@ class categorizer(SkimmerABC):
         btag_SF = ak.ones_like(events.run)
         if not self._skip_syst:
 
+            # add_pileup_weight(weights, self._year, events.Pileup.nTrueInt)
+            # add_ps_weight(weights, events.PSWeight)
             if not self._btag_eff and btag_jets is not None:
                 btag_SF = add_btag_weights(
                     weights, btag_jets, self._btagger, self._btag_wp, self._year, alt_str=weight_str
@@ -455,6 +460,7 @@ class categorizer(SkimmerABC):
         cut_jetveto = get_jetveto_event(jets, self._year)
         selection.add("ak4jetveto", cut_jetveto)
 
+        selection.add("1FJ", ak.num(goodfatjets, axis=1) == 1)
         selection.add("2FJ", ak.num(goodfatjets, axis=1) == 2)
         selection.add("not2FJ", ak.num(goodfatjets, axis=1) != 2)
 
@@ -569,6 +575,7 @@ class categorizer(SkimmerABC):
         nelectrons = ak.num(goodelectron, axis=1)
 
         selection.add("noleptons", (nmuons == 0) & (nelectrons == 0))
+        selection.add("noelectrons", (nelectrons == 0))
         selection.add("onemuon", (nmuons == 1) & (nelectrons == 0))
         selection.add("twoloosemuon", (nmuons == 2) & (nelectrons == 0))
         selection.add("twomuon_zmm", (nmuons_zmm == 2) & (nelectrons == 0))
@@ -603,6 +610,8 @@ class categorizer(SkimmerABC):
                 "FatJet0_eta": candidatejet.eta,
                 "FatJet0_n2b1": candidatejet.n2b1,
                 "FatJet0_n3b1": candidatejet.n3b1,
+                "FatJet1_n2b1": subleadingjet.n2b1,
+                "FatJet1_n3b1": subleadingjet.n3b1,
                 "FatJet1_pt": subleadingjet.pt,
                 "FatJet1_phi": subleadingjet.phi,
                 "FatJet1_eta": subleadingjet.eta,
@@ -724,9 +733,9 @@ class categorizer(SkimmerABC):
             genBosonPt_V = ak.fill_none(selmatchedBoson_V.pt, 0)
 
         # softdrop mass, 0 for genflavor == 0
-        msd_matched = candidatejet.msd * (genflavor > 0) + candidatejet.msd * (genflavor == 0)
+        msd_matched = candidatejet.msd * (genflavor > 0) # + candidatejet.msd * (genflavor == 0)
         msd_matched_V = subleadingjet.msd * (genflavor_V > 0) + subleadingjet.msd * (genflavor_V == 0)
-        
+       
         signal_all = [
                 "trigger",
                 "lumimask",
@@ -739,38 +748,46 @@ class categorizer(SkimmerABC):
             ]
 
         regions = {
-            "signal-all": signal_all.copy(),
-            "signal-ggf": signal_all.copy() + ["notvbf", "not2FJ"],
-            "signal-vh": signal_all.copy() + ["notvbf", "2FJ"],
-            "signal-vbf": signal_all.copy() + ["isvbf"],
-            "control-tt": [
+            # "signal-all": signal_all.copy(),
+            # "signal-ggf": signal_all.copy() + ["notvbf", "not2FJ"],
+            # "signal-vh": signal_all.copy() + ["notvbf", "2FJ"],
+            # "signal-vbf": signal_all.copy() + ["isvbf"],           
+            "ttbar": [    
                 "muontrigger",
                 "lumimask",
-                "metfilter",
-                "ak4jetveto",
-                "minjetkin",
-                "ak4btagMedium08",
+                "noelectrons",
                 "onemuon",
+                "1FJ"
+            ],
+            "ttbar-extra": [
+                "muontrigger",
+                "lumimask",
+                "noelectrons",
+                "onemuon",
+                "1FJ",
                 "muonkin",
                 "muonDphiAK8",
-            ],
-            "control-zgamma": [
-                "egammatrigger",
-                "lumimask",
-                "metfilter",
-                "minjetkin_zgamma",
-                "atleastonephoton",
-                "antiak4btagMedium",
-            ],
-            "control-zmumu": [
-                "muontrigger",
-                "lumimask",
-                "metfilter",
-                "twoloosemuon",
-                "twomuon_zmm",
-                "muonkin_leadzmm",
-                "muonpairkin_zmm",
-            ],
+                "minjetkin"                
+            ],            
+            # "control-tt": [
+            #     "muontrigger",
+            #     "lumimask",
+            #     "metfilter",
+            #     "ak4jetveto",
+            #     "minjetkin",
+            #     "ak4btagMedium08",
+            #     "onemuon",
+            #     "muonkin",
+            #     "muonDphiAK8",
+            # ],
+            # "control-zgamma": [
+            #     "egammatrigger",
+            #     "lumimask",
+            #     "metfilter",
+            #     "minjetkin_zgamma",
+            #     "atleastonephoton",
+            #     "antiak4btagMedium",
+            # ],
         }
         if self._evaluate_BDT:
             #replace orthogonality cuts with BDT score
@@ -837,24 +854,26 @@ class categorizer(SkimmerABC):
                 "FatJet0_msdmatched": msd_matched,
                 "FatJet0_n2b1": candidatejet.n2b1,
                 "FatJet0_n3b1": candidatejet.n3b1,
-                "FatJet0_pnetMass": candidatejet.pnetmass,
-                "FatJet0_pnetTXbb": candidatejet.particleNet_XbbVsQCD,
-                "FatJet0_pnetTXcc": candidatejet.particleNet_XccVsQCD,
-                "FatJet0_pnetTXqq": candidatejet.particleNet_XqqVsQCD,
-                "FatJet0_pnetTXgg": candidatejet.particleNet_XggVsQCD,
-                "FatJet0_pnetTQCD": candidatejet.particleNet_QCD,
-                "FatJet0_pnetXbbXcc": candidatejet.pnetXbbXcc,
+                "FatJet1_n2b1": subleadingjet.n2b1,
+                "FatJet1_n3b1": subleadingjet.n3b1,
+                # "FatJet0_pnetMass": candidatejet.pnetmass,
+                # "FatJet0_pnetTXbb": candidatejet.particleNet_XbbVsQCD,
+                # "FatJet0_pnetTXcc": candidatejet.particleNet_XccVsQCD,
+                # "FatJet0_pnetTXqq": candidatejet.particleNet_XqqVsQCD,
+                # "FatJet0_pnetTXgg": candidatejet.particleNet_XggVsQCD,
+                # "FatJet0_pnetTQCD": candidatejet.particleNet_QCD,
+                # "FatJet0_pnetXbbXcc": candidatejet.pnetXbbXcc,
                 "FatJet1_pt": subleadingjet.pt,
                 "FatJet1_phi": subleadingjet.phi,
                 "FatJet1_eta": subleadingjet.eta,
                 "FatJet1_msd": subleadingjet.msd,
-                "FatJet1_msdmatched": msd_matched_V,
-                "FatJet1_msd_rho": subleadingjet.qcdrho,
-                "FatJet1_pnetMass": subleadingjet.pnetmass,
-                "FatJet1_pnetTXbb": subleadingjet.particleNet_XbbVsQCD,
-                "FatJet1_pnetTXcc": subleadingjet.particleNet_XccVsQCD,
-                "FatJet1_pnetTXqq": subleadingjet.particleNet_XqqVsQCD,
-                "FatJet1_pnetTXgg": subleadingjet.particleNet_XggVsQCD,
+                # "FatJet1_msdmatched": msd_matched_V,
+                # "FatJet1_msd_rho": subleadingjet.qcdrho,
+                # "FatJet1_pnetMass": subleadingjet.pnetmass,
+                # "FatJet1_pnetTXbb": subleadingjet.particleNet_XbbVsQCD,
+                # "FatJet1_pnetTXcc": subleadingjet.particleNet_XccVsQCD,
+                # "FatJet1_pnetTXqq": subleadingjet.particleNet_XqqVsQCD,
+                # "FatJet1_pnetTXgg": subleadingjet.particleNet_XggVsQCD,
                 "VBFPair_mjj": vbf_mjj,
                 "VBFPair_deta": vbf_deta,
                 "Photon0_pt": vgammaphoton.pt,
@@ -863,9 +882,9 @@ class categorizer(SkimmerABC):
                 "MET": met.pt,
                 "weight": nominal_weight,
                 "genWeight": gen_weight,
-                **gen_variables,
-                **egamma_trigger_booleans,
-                **jetmet_trigger_booleans,
+                # **gen_variables,
+                # **egamma_trigger_booleans,
+                # **jetmet_trigger_booleans,
             }
             if self._evaluate_BDT:
                 output_array.update({"BDT_score": bdt_scores})
@@ -955,34 +974,34 @@ class categorizer(SkimmerABC):
                 "Jet0_eta": jet1_away.eta,
                 "Jet0_phi": jet1_away.phi,
                 "Jet0_mass": jet1_away.mass,
-                "Jet0_btagPNetB": jet1_away.btagPNetB,
-                "Jet0_btagPNetCvB": jet1_away.btagPNetCvB,
-                "Jet0_btagPNetCvL": jet1_away.btagPNetCvL,
-                "Jet0_btagPNetQvG": jet1_away.btagPNetQvG,
+                # "Jet0_btagPNetB": jet1_away.btagPNetB,
+                # "Jet0_btagPNetCvB": jet1_away.btagPNetCvB,
+                # "Jet0_btagPNetCvL": jet1_away.btagPNetCvL,
+                # "Jet0_btagPNetQvG": jet1_away.btagPNetQvG,
                 "Jet1_pt": jet2_away.pt,
                 "Jet1_eta": jet2_away.eta,
                 "Jet1_phi": jet2_away.phi,
                 "Jet1_mass": jet2_away.mass,
-                "Jet1_btagPNetB": jet2_away.btagPNetB,
-                "Jet1_btagPNetCvB": jet2_away.btagPNetCvB,
-                "Jet1_btagPNetCvL": jet2_away.btagPNetCvL,
-                "Jet1_btagPNetQvG": jet2_away.btagPNetQvG,
+                # "Jet1_btagPNetB": jet2_away.btagPNetB,
+                # "Jet1_btagPNetCvB": jet2_away.btagPNetCvB,
+                # "Jet1_btagPNetCvL": jet2_away.btagPNetCvL,
+                # "Jet1_btagPNetQvG": jet2_away.btagPNetQvG,
                 "Jet2_pt": jet3_away.pt,
                 "Jet2_eta": jet3_away.eta,
                 "Jet2_phi": jet3_away.phi,
                 "Jet2_mass": jet3_away.mass,
-                "Jet2_btagPNetB": jet3_away.btagPNetB,
-                "Jet2_btagPNetCvB": jet3_away.btagPNetCvB,
-                "Jet2_btagPNetCvL": jet3_away.btagPNetCvL,
-                "Jet2_btagPNetQvG": jet3_away.btagPNetQvG,
-                "Jet3_pt": jet4_away.pt,
-                "Jet3_eta": jet4_away.eta,
-                "Jet3_phi": jet4_away.phi,
-                "Jet3_mass": jet4_away.mass,
-                "Jet3_btagPNetB": jet4_away.btagPNetB,
-                "Jet4_btagPNetCvB": jet4_away.btagPNetCvB,
-                "Jet4_btagPNetCvL": jet4_away.btagPNetCvL,
-                "Jet4_btagPNetQvG": jet4_away.btagPNetQvG,
+                # "Jet2_btagPNetB": jet3_away.btagPNetB,
+                # "Jet2_btagPNetCvB": jet3_away.btagPNetCvB,
+                # "Jet2_btagPNetCvL": jet3_away.btagPNetCvL,
+                # "Jet2_btagPNetQvG": jet3_away.btagPNetQvG,
+                # "Jet3_pt": jet4_away.pt,
+                # "Jet3_eta": jet4_away.eta,
+                # "Jet3_phi": jet4_away.phi,
+                # "Jet3_mass": jet4_away.mass,
+                # "Jet3_btagPNetB": jet4_away.btagPNetB,
+                # "Jet4_btagPNetCvB": jet4_away.btagPNetCvB,
+                # "Jet4_btagPNetCvL": jet4_away.btagPNetCvL,
+                # "Jet4_btagPNetQvG": jet4_away.btagPNetQvG,
                 # AK4 Jet away but closest to FatJet0
                 "JetClosestFatJet0_pt": ak4_closest_ak8.pt,
                 "JetClosestFatJet0_eta": ak4_closest_ak8.eta,
@@ -1063,6 +1082,16 @@ class categorizer(SkimmerABC):
                                 skim(
                                     region, ak.zip({**output_array, **weights_dict}, depth_limit=1)
                                 )
+                            elif region == "ttbar" or region == "ttbar-extra":
+                                output_array["weight"] = (
+                                    ak.ones_like(events.run)
+                                    if isRealData
+                                    else weights_dict["weight"]
+                                )
+                                skim(
+                                    region,
+                                    ak.zip({**output_array, **weights_dict}, depth_limit=1),
+                                )
                             elif region == "control-tt":
                                 output_array["weight"] = (
                                     ak.ones_like(events.run)
@@ -1101,6 +1130,16 @@ class categorizer(SkimmerABC):
                             skim(region, ak.zip(energy_var_array, depth_limit=1))
                         else:
                             if "signal" in region:
+                                skim(
+                                    region,
+                                    ak.zip({**energy_var_array, **weights_dict}, depth_limit=1),
+                                )
+                            elif region == "ttbar" or region == "ttbar-extra":
+                                output_array["weight"] = (
+                                    ak.ones_like(events.run)
+                                    if isRealData
+                                    else weights_dict["weight"]
+                                )
                                 skim(
                                     region,
                                     ak.zip({**energy_var_array, **weights_dict}, depth_limit=1),
