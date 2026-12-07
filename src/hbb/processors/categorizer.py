@@ -793,7 +793,7 @@ class categorizer(SkimmerABC):
             )
 
         # btag_eff_cuts = [x for x in regions["signal-all"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
-        btag_eff_cuts = [x for x in regions["ttbar-extra"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
+        btag_eff_cuts = [x for x in regions["ttbar"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
 
         tic = time.time()
 
@@ -1078,7 +1078,7 @@ class categorizer(SkimmerABC):
                                 skim(
                                     region, ak.zip({**output_array, **weights_dict}, depth_limit=1)
                                 )
-                            elif region == "ttbar" or region == "ttbar-extra":
+                            elif region == "ttbar":
                                 output_array["weight"] = (
                                     ak.ones_like(events.run)
                                     if isRealData
@@ -1130,7 +1130,7 @@ class categorizer(SkimmerABC):
                                     region,
                                     ak.zip({**energy_var_array, **weights_dict}, depth_limit=1),
                                 )
-                            elif region == "ttbar" or region == "ttbar-extra":
+                            elif region == "ttbar":
                                 output_array["weight"] = (
                                     ak.ones_like(events.run)
                                     if isRealData
