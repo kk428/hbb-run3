@@ -701,7 +701,7 @@ class categorizer(SkimmerABC):
             btag_SF_zmm = self.add_region_weights(
                 "control-zmumu", weights, events, muons=zmm_muons, muon_type="highpt"
             )
-
+            
             weights_dict, totals_temp = self.get_weight_dict(events, "signal", weights, dataset, output)
             weights_dict_mu, totals_temp_mu = self.get_weight_dict(events, "control-tt", weights, dataset, output)
             weights_dict_gamma, totals_temp_gamma = self.get_weight_dict(events, "control-zgamma", weights, dataset, output)
@@ -767,7 +767,7 @@ class categorizer(SkimmerABC):
                 "1FJ",
                 "muonkin",
                 "muonDphiAK8",
-                "minjetkin"                
+                # "minjetkin"                
             ],            
             # "control-tt": [
             #     "muontrigger",
@@ -805,6 +805,7 @@ class categorizer(SkimmerABC):
 
         nominal_weight = ak.ones_like(events.run) if isRealData else weights_dict["weight"]
         gen_weight = ak.ones_like(events.run) if isRealData else events.genWeight
+        sum_w = -999 if isRealData else ak.sum(events.genWeight)
 
         egamma_trigger_booleans = {}
         for t in self._egammatriggers[self._year]:
@@ -881,7 +882,8 @@ class categorizer(SkimmerABC):
                 "Photon0_eta": vgammaphoton.eta,
                 "MET": met.pt,
                 "weight": nominal_weight,
-                "genWeight": gen_weight,
+                # "genWeight": gen_weight,
+                "sumW": sum_w,
                 # **gen_variables,
                 # **egamma_trigger_booleans,
                 # **jetmet_trigger_booleans,
