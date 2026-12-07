@@ -736,30 +736,23 @@ class categorizer(SkimmerABC):
         msd_matched = candidatejet.msd * (genflavor > 0) # + candidatejet.msd * (genflavor == 0)
         msd_matched_V = subleadingjet.msd * (genflavor_V > 0) + subleadingjet.msd * (genflavor_V == 0)
        
-        signal_all = [
-                "trigger",
-                "lumimask",
-                "metfilter",
-                "ak4jetveto",
-                "minjetkin",
-                "antiak4btagMedium",
-                "lowmet",
-                "noleptons",
-            ]
+        # signal_all = [
+        #         "trigger",
+        #         "lumimask",
+        #         "metfilter",
+        #         "ak4jetveto",
+        #         "minjetkin",
+        #         "antiak4btagMedium",
+        #         "lowmet",
+        #         "noleptons",
+        #     ]
 
         regions = {
-            "signal-all": signal_all.copy(),
+            # "signal-all": signal_all.copy(),
             # "signal-ggf": signal_all.copy() + ["notvbf", "not2FJ"],
             # "signal-vh": signal_all.copy() + ["notvbf", "2FJ"],
             # "signal-vbf": signal_all.copy() + ["isvbf"],           
-            "ttbar": [    
-                "muontrigger",
-                "lumimask",
-                "noelectrons",
-                "onemuon",
-                "1FJ"
-            ],
-            "ttbar-extra": [
+            "ttbar": [
                 "muontrigger",
                 "lumimask",
                 "noelectrons",
@@ -799,7 +792,8 @@ class categorizer(SkimmerABC):
                 }
             )
 
-        btag_eff_cuts = [x for x in regions["signal-all"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
+        # btag_eff_cuts = [x for x in regions["signal-all"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
+        btag_eff_cuts = [x for x in regions["ttbar-extra"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
 
         tic = time.time()
 
