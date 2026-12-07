@@ -805,7 +805,7 @@ class categorizer(SkimmerABC):
 
         nominal_weight = ak.ones_like(events.run) if isRealData else weights_dict["weight"]
         gen_weight = ak.ones_like(events.run) if isRealData else events.genWeight
-        sum_w = -999 if isRealData else ak.sum(events.genWeight)
+        # sum_w = -999 if isRealData else ak.sum(events.genWeight)
 
         egamma_trigger_booleans = {}
         for t in self._egammatriggers[self._year]:
@@ -883,7 +883,7 @@ class categorizer(SkimmerABC):
                 "MET": met.pt,
                 "weight": nominal_weight,
                 # "genWeight": gen_weight,
-                "sumW": sum_w,
+                # "sumW": sum_w,
                 # **gen_variables,
                 # **egamma_trigger_booleans,
                 # **jetmet_trigger_booleans,

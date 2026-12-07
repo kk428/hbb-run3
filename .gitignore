@@ -33,3 +33,5 @@ condor/
 *.dir
 quicktest/
 quicktest.log
+data/nano-5files-2/
+data/batch-test/
