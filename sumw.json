@@ -1,0 +1,72 @@
+{
+  "JetMET_Run2024C": {
+    "sumw": 0.0,
+    "n_files": 34,
+    "n_pickles": 34
+  },
+  "JetMET_Run2024D": {
+    "sumw": 0.0,
+    "n_files": 39,
+    "n_pickles": 39
+  },
+  "JetMET_Run2024E": {
+    "sumw": 0.0,
+    "n_files": 58,
+    "n_pickles": 58
+  },
+  "JetMET_Run2024F": {
+    "sumw": 0.0,
+    "n_files": 96,
+    "n_pickles": 96
+  },
+  "JetMET_Run2024G": {
+    "sumw": 0.0,
+    "n_files": 111,
+    "n_pickles": 111
+  },
+  "JetMET_Run2024H": {
+    "sumw": 0.0,
+    "n_files": 20,
+    "n_pickles": 20
+  },
+  "JetMET_Run2024I": {
+    "sumw": 0.0,
+    "n_files": 29,
+    "n_pickles": 29
+  },
+  "Muon_Run2024C": {
+    "sumw": 0.0,
+    "n_files": 33,
+    "n_pickles": 33
+  },
+  "Muon_Run2024D": {
+    "sumw": 0.0,
+    "n_files": 58,
+    "n_pickles": 58
+  },
+  "Muon_Run2024E": {
+    "sumw": 0.0,
+    "n_files": 71,
+    "n_pickles": 71
+  },
+  "Muon_Run2024F": {
+    "sumw": 0.0,
+    "n_files": 189,
+    "n_pickles": 189
+  },
+  "Muon_Run2024G": {
+    "sumw": 0.0,
+    "n_files": 253,
+    "n_pickles": 253
+  },
+  "Muon_Run2024H": {
+    "sumw": 0.0,
+    "n_files": 253,
+    "n_pickles": 253
+  },
+  "Muon_Run2024I": {
+    "sumw": 0.0,
+    "n_files": 45,
+    "n_pickles": 45
+  }
+}
