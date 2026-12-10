@@ -793,7 +793,7 @@ class categorizer(SkimmerABC):
             )
 
         # btag_eff_cuts = [x for x in regions["signal-all"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
-        btag_eff_cuts = [x for x in regions["ttbar"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
+        btag_eff_cuts = [x for x in regions["control-tt"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
 
         tic = time.time()
 
