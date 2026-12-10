@@ -1,0 +1,62 @@
+{
+  "QCD_HT-1000to1200": {
+    "sumw": 1310016613376.0,
+    "n_files": 45,
+    "n_pickles": 45
+  },
+  "QCD_HT-100to200": {
+    "sumw": 1.9733632310575104e+16,
+    "n_files": 34,
+    "n_pickles": 34
+  },
+  "QCD_HT-1200to1500": {
+    "sumw": 545057111040.0,
+    "n_files": 46,
+    "n_pickles": 46
+  },
+  "QCD_HT-1500to2000": {
+    "sumw": 190151040768.0,
+    "n_files": 50,
+    "n_pickles": 50
+  },
+  "QCD_HT-2000": {
+    "sumw": 32116998176.0,
+    "n_files": 45,
+    "n_pickles": 45
+  },
+  "QCD_HT-200to400": {
+    "sumw": 1982422855974912.0,
+    "n_files": 33,
+    "n_pickles": 33
+  },
+  "QCD_HT-400to600": {
+    "sumw": 111570394415104.0,
+    "n_files": 35,
+    "n_pickles": 35
+  },
+  "QCD_HT-600to800": {
+    "sumw": 20664752766976.0,
+    "n_files": 46,
+    "n_pickles": 46
+  },
+  "QCD_HT-800to1000": {
+    "sumw": 4671050502144.0,
+    "n_files": 52,
+    "n_pickles": 52
+  },
+  "TTto2L2Nu": {
+    "sumw": 37799704320.0,
+    "n_files": 98,
+    "n_pickles": 98
+  },
+  "TTto4Q": {
+    "sumw": 160972945024.0,
+    "n_files": 97,
+    "n_pickles": 97
+  },
+  "TTtoLNu2Q": {
+    "sumw": 0.0,
+    "n_files": 0,
+    "n_pickles": 0
+  }
+}

@@ -752,27 +752,27 @@ class categorizer(SkimmerABC):
             # "signal-ggf": signal_all.copy() + ["notvbf", "not2FJ"],
             # "signal-vh": signal_all.copy() + ["notvbf", "2FJ"],
             # "signal-vbf": signal_all.copy() + ["isvbf"],           
-            "ttbar": [
-                "muontrigger",
-                "lumimask",
-                "noelectrons",
-                "onemuon",
-                "1FJ",
-                "muonkin",
-                "muonDphiAK8",
-                # "minjetkin"                
-            ],            
-            # "control-tt": [
+            # "ttbar": [
             #     "muontrigger",
             #     "lumimask",
-            #     "metfilter",
-            #     "ak4jetveto",
-            #     "minjetkin",
-            #     "ak4btagMedium08",
+            #     "noelectrons",
             #     "onemuon",
+            #     "1FJ",
             #     "muonkin",
             #     "muonDphiAK8",
-            # ],
+            #     # "minjetkin"                
+            # ],            
+            "control-tt": [
+                "muontrigger",
+                "lumimask",
+                "metfilter",
+                "ak4jetveto",
+                "minjetkin",
+                "ak4btagMedium08",
+                "onemuon",
+                "muonkin",
+                "muonDphiAK8",
+            ],
             # "control-zgamma": [
             #     "egammatrigger",
             #     "lumimask",
@@ -879,6 +879,7 @@ class categorizer(SkimmerABC):
                 # **gen_variables,
                 # **egamma_trigger_booleans,
                 # **jetmet_trigger_booleans,
+                "Muon_pt": getattr(ttbarmuon, self._mupt_type)
             }
             if self._evaluate_BDT:
                 output_array.update({"BDT_score": bdt_scores})
@@ -1084,7 +1085,7 @@ class categorizer(SkimmerABC):
                                 )
                                 skim(
                                     region,
-                                    ak.zip({**output_array, **weights_dict_mu}, depth_limit=1),
+                                    ak.zip({**output_array, **output_array_extra, **weights_dict_mu}, depth_limit=1),
                                 )
                             elif region == "control-tt":
                                 output_array["weight"] = (
@@ -1094,7 +1095,7 @@ class categorizer(SkimmerABC):
                                 )
                                 skim(
                                     region,
-                                    ak.zip({**output_array, **weights_dict_mu}, depth_limit=1),
+                                    ak.zip({**output_array, **output_array_extra, **weights_dict_mu}, depth_limit=1),
                                 )
                             elif region == "control-zgamma":
                                 output_array["weight"] = (
