@@ -1108,6 +1108,8 @@ class categorizer(SkimmerABC):
                         if isRealData:
                             if region == "control-zmumu":
                                 skim(region, ak.zip({**output_array, **output_array_zmm}, depth_limit=1))
+                            elif region == "control-tt":
+                                skim(region, ak.zip({**output_array, **output_array_extra}, depth_limit=1))
                             else:
                                 skim(region, ak.zip(output_array, depth_limit=1))
                         else:
