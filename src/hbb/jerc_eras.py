@@ -20,7 +20,7 @@ fatjet_jerc_keys = {
     "2022EE" :"AK8PFPuppi",
     "2023" : "AK8PFPuppi",
     "2023BPix" : "AK8PFPuppi",
-    "2024" : "AK4PFPuppi", 
+    "2024" : "AK8PFPuppi", 
 }
 
 jet_jerc_keys = {
