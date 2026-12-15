@@ -51,7 +51,7 @@ def loose_muons(muons: MuonArray, pt_type):
         (getattr(muons, pt_type) > 10)
         & (np.abs(muons.eta) < 2.4)
         & (muons.looseId)
-        & (muons.pfRelIso04_all < 0.15)
+        & (muons.pfRelIso04_all < 0.25)
         & (
             ((abs(muons.eta) < 1.479) & (abs(muons.dz) < 0.1) & (abs(muons.dxy) < 0.05))
             | ((abs(muons.eta) >= 1.479) & (abs(muons.dz) < 0.2) & (abs(muons.dxy) < 0.1))
