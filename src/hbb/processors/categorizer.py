@@ -199,6 +199,31 @@ class categorizer(SkimmerABC):
         Add weights that are not region specific
         """
 
+<<<<<<< HEAD
+=======
+        """
+        Add `Up and Down` to total list of energy variations
+        Muon Energy: `MuonPTScale and MuonPTResolution` defined in mupt_variations
+        Jet Energy: `JES, JER, UES` defined in jerc_variations
+        """
+        total_variations = ["nominal"]  # only nominal needed for now; restore below for systematics
+        # total_variations = (
+        #     ["nominal"]
+        #     + [f"{var}_{dir}" for var in jerc_variations for dir in ["Up", "Down"]]
+        #     + [f"{var}_{dir}" for var in mupt_variations for dir in ["Up", "Down"]]
+        # )
+        
+        """
+        run processor for each shift defined in total_variations
+        return output as dict {variation: output}
+        """
+        return {var: self.process_shift(events, var) for var in total_variations}
+
+    def add_weights(
+        self, weights, events, dataset, btag_jets, muons=None, photons=None
+    ) -> tuple[dict, dict]:
+        """Adds weights and variations, saves totals for all norm preserving weights and variations"""
+>>>>>>> 2bebae0 (Changed total_variations to nominal only)
         weights.add("genweight", events.genWeight)
 
         if not self._skip_syst:
