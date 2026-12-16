@@ -224,8 +224,9 @@ class categorizer(SkimmerABC):
 
         btag_SF = ak.ones_like(events.run)
         if not self._skip_syst:
-
-            if not self._btag_eff and btag_jets is not None:
+            add_pileup_weight(weights, self._year, events.Pileup.nTrueInt) # b342749 change
+            add_ps_weight(weights, events.PSWeight) # b342749 change
+            if not self._btag_eff: # and btag_jets is not None: # b342749 change
                 btag_SF = add_btag_weights(
                     weights, btag_jets, self._btagger, self._btag_wp, self._year, alt_str=weight_str
                 )
