@@ -536,6 +536,7 @@ class categorizer(SkimmerABC):
         nelectrons = ak.num(goodelectron, axis=1)
 
         selection.add("noleptons", (nmuons == 0) & (nelectrons == 0))
+        selection.add("noelectrons", (nelectrons == 0))
         selection.add("onemuon", (nmuons == 1) & (nelectrons == 0))
         selection.add("twoloosemuon", (nmuons == 2) & (nelectrons == 0))
         selection.add("twomuon_zmm", (nmuons_zmm == 2) & (nelectrons == 0))
