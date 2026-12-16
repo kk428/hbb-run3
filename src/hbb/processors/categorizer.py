@@ -199,8 +199,6 @@ class categorizer(SkimmerABC):
         Add weights that are not region specific
         """
 
-<<<<<<< HEAD
-=======
         """
         Add `Up and Down` to total list of energy variations
         Muon Energy: `MuonPTScale and MuonPTResolution` defined in mupt_variations
@@ -223,7 +221,6 @@ class categorizer(SkimmerABC):
         self, weights, events, dataset, btag_jets, muons=None, photons=None
     ) -> tuple[dict, dict]:
         """Adds weights and variations, saves totals for all norm preserving weights and variations"""
->>>>>>> 2bebae0 (Changed total_variations to nominal only)
         weights.add("genweight", events.genWeight)
 
         if not self._skip_syst:
@@ -757,10 +754,10 @@ class categorizer(SkimmerABC):
             ]
 
         regions = {
-            "signal-all": signal_all.copy(),
-            "signal-ggf": signal_all.copy() + ["notvbf", "not2FJ"],
-            "signal-vh": signal_all.copy() + ["notvbf", "2FJ"],
-            "signal-vbf": signal_all.copy() + ["isvbf"],
+            # "signal-all": signal_all.copy(),
+            # "signal-ggf": signal_all.copy() + ["notvbf", "not2FJ"],
+            # "signal-vh": signal_all.copy() + ["notvbf", "2FJ"],
+            # "signal-vbf": signal_all.copy() + ["isvbf"],
             # "ttbar": [
             #     "muontrigger",
             #     "lumimask",
@@ -1120,11 +1117,11 @@ class categorizer(SkimmerABC):
                                 output_array["weight"] = (
                                     ak.ones_like(events.run)
                                     if isRealData
-                                    else weights_dict["weight"]
+                                    else weights_dict_mu["weight"]
                                 )
                                 skim(
                                     region,
-                                    ak.zip({**output_array, **weights_dict}, depth_limit=1),
+                                    ak.zip({**output_array, **weights_dict_mu}, depth_limit=1),
                                 )
                             elif region == "control-tt":
                                 output_array["weight"] = (
@@ -1172,11 +1169,11 @@ class categorizer(SkimmerABC):
                                 output_array["weight"] = (
                                     ak.ones_like(events.run)
                                     if isRealData
-                                    else weights_dict["weight"]
+                                    else weights_dict_mu["weight"]
                                 )
                                 skim(
                                     region,
-                                    ak.zip({**energy_var_array, **weights_dict}, depth_limit=1),
+                                    ak.zip({**energy_var_array, **weights_dict_mu}, depth_limit=1),
                                 )
                             elif region == "control-tt":
                                 output_array["weight"] = (
