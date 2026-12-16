@@ -357,7 +357,18 @@ jec_name_map = {
 
 def apply_jerc(jets, jet_type: str, year: str, isRealData: bool):
     #Create CorrectedJetFactory and apply jercs+variations to JetArray or FatJetArray
+<<<<<<< HEAD
     
+=======
+
+    # Handle empty jet arrays - return unchanged to avoid IndexError in CorrectedJetsFactory
+    if ak.num(jets, axis=1) == 0:
+        return jets
+
+    jerc_path =f"{package_path}/hbb/data/jerc"
+    jec_path = f"{jerc_path}/{jec_eras[runkey]}"
+
+>>>>>>> 66ace91 (Fixed good_jets bug)
     if jet_type == "AK8":
         cfile = get_pog_json("fatjet_jec", year)
     elif jet_type == "AK4":
