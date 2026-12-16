@@ -757,30 +757,8 @@ class categorizer(SkimmerABC):
             # "signal-all": signal_all.copy(),
             # "signal-ggf": signal_all.copy() + ["notvbf", "not2FJ"],
             # "signal-vh": signal_all.copy() + ["notvbf", "2FJ"],
-<<<<<<< HEAD
             # "signal-vbf": signal_all.copy() + ["isvbf"],
             # "ttbar": [
-=======
-            # "signal-vbf": signal_all.copy() + ["isvbf"],           
-            "ttbar": [    
-                "muontrigger",
-                "lumimask",
-                "noelectrons",
-                "onemuon",
-                "1FJ"
-            ],
-            "ttbar-extra": [
-                "muontrigger",
-                "lumimask",
-                "noelectrons",
-                "onemuon",
-                "1FJ",
-                "muonkin",
-                "muonDphiAK8",
-                # "minjetkin"                
-            ],            
-            # "control-tt": [
->>>>>>> 679da95 (Changed categorizer.py pars, incl. sumW)
             #     "muontrigger",
             #     "lumimask",
             #     "noleptons",
