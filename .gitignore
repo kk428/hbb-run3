@@ -31,3 +31,5 @@ condor/
 *.dat
 *.bak
 *.dir
+data/batch-test/
+data/nano-5files-2/
