@@ -16,6 +16,13 @@ run_map = {
 }
 
 #https://cms-jme-jerc.docs.cern.ch/application/jec/#optional-l5-flavor-corrections
+fatjet_jerc_keys = {
+    "2022" : "AK8PFPuppi",
+    "2022EE" :"AK8PFPuppi",
+    "2023" : "AK8PFPuppi",
+    "2023BPix" : "AK8PFPuppi",
+    "2024" : "AK8PFPuppi", 
+}
 
 jec_eras_txt = {
     "2022_mc": "Summer22_22Sep2023_V4_MC",
