@@ -820,7 +820,8 @@ class categorizer(SkimmerABC):
                     {"signal-ttbar-BDT": signal_all.copy() + ["BDTisTTbar"]}
                 )
 
-        btag_eff_cuts = [x for x in signal_all if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
+        # btag_eff_cuts = [x for x in regions["signal-all"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
+        btag_eff_cuts = [x for x in regions["control-tt"] if x not in ["antiak4btagMedium", "antiak4btagMediumOppHem", "ak4btagMedium08"]]
 
         tic = time.time()
 
