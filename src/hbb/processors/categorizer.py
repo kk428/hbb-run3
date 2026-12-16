@@ -1115,7 +1115,7 @@ class categorizer(SkimmerABC):
                                 skim(
                                     region, ak.zip({**output_array, **weights_dict}, depth_limit=1)
                                 )
-                            elif region == "ttbar" or region == "ttbar-extra":
+                            elif region == "ttbar":
                                 output_array["weight"] = (
                                     ak.ones_like(events.run)
                                     if isRealData
@@ -1167,7 +1167,7 @@ class categorizer(SkimmerABC):
                                     region,
                                     ak.zip({**energy_var_array, **weights_dict}, depth_limit=1),
                                 )
-                            elif region == "ttbar" or region == "ttbar-extra":
+                            elif region == "ttbar":
                                 output_array["weight"] = (
                                     ak.ones_like(events.run)
                                     if isRealData
