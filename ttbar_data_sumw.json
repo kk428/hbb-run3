@@ -1,0 +1,37 @@
+{
+  "Muon_Run2024C": {
+    "sumw": 0.0,
+    "n_files": 33,
+    "n_pickles": 33
+  },
+  "Muon_Run2024D": {
+    "sumw": 0.0,
+    "n_files": 58,
+    "n_pickles": 58
+  },
+  "Muon_Run2024E": {
+    "sumw": 0.0,
+    "n_files": 71,
+    "n_pickles": 71
+  },
+  "Muon_Run2024F": {
+    "sumw": 0.0,
+    "n_files": 189,
+    "n_pickles": 189
+  },
+  "Muon_Run2024G": {
+    "sumw": 0.0,
+    "n_files": 253,
+    "n_pickles": 253
+  },
+  "Muon_Run2024H": {
+    "sumw": 0.0,
+    "n_files": 253,
+    "n_pickles": 253
+  },
+  "Muon_Run2024I": {
+    "sumw": 0.0,
+    "n_files": 45,
+    "n_pickles": 45
+  }
+}

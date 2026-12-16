@@ -910,6 +910,7 @@ class categorizer(SkimmerABC):
                 # **gen_variables,
                 # **egamma_trigger_booleans,
                 # **jetmet_trigger_booleans,
+                "Muon_pt": getattr(ttbarmuon, self._mupt_type)
             }
 
             # event ids for 2024 MC only: used to split the 2024 MC between 2024 and 2025/2026 in post-processing
@@ -1121,7 +1122,7 @@ class categorizer(SkimmerABC):
                                 )
                                 skim(
                                     region,
-                                    ak.zip({**output_array, **weights_dict_mu}, depth_limit=1),
+                                    ak.zip({**output_array, **output_array_extra, **weights_dict_mu}, depth_limit=1),
                                 )
                             elif region == "control-tt":
                                 output_array["weight"] = (
@@ -1131,7 +1132,7 @@ class categorizer(SkimmerABC):
                                 )
                                 skim(
                                     region,
-                                    ak.zip({**output_array, **weights_dict_mu}, depth_limit=1),
+                                    ak.zip({**output_array, **output_array_extra, **weights_dict_mu}, depth_limit=1),
                                 )
                             elif region == "control-zgamma":
                                 output_array["weight"] = (
