@@ -415,6 +415,7 @@ class categorizer(SkimmerABC):
         cut_jetveto = get_jetveto_event(jets, self._year)
         selection.add("ak4jetveto", cut_jetveto)
 
+        selection.add("1FJ", ak.num(goodfatjets, axis=1) = 1)
         selection.add("2FJ", ak.num(goodfatjets, axis=1) == 2)
         selection.add("not2FJ", ak.num(goodfatjets, axis=1) != 2)
 
@@ -734,6 +735,22 @@ class categorizer(SkimmerABC):
             "signal-ggf": signal_all.copy() + ["notvbf", "not2FJ"],
             "signal-vh": signal_all.copy() + ["notvbf", "2FJ"],
             "signal-vbf": signal_all.copy() + ["isvbf"],
+            # "ttbar": [
+            #     "muontrigger",
+            #     "lumimask",
+            #     "noleptons",
+            #     "onemuon",
+            #     "1FJ"
+            # ],
+            # "ttbar-extra": [
+            #     "muontrigger",
+            #     "lumimask",
+            #     "noleptons",
+            #     "onemuon",
+            #     "1FJ",
+            #     "muonkin",
+            #     "muonDphiAK8",           
+            # ],
             "control-tt": [
                 "muontrigger",
                 "lumimask",
@@ -746,25 +763,25 @@ class categorizer(SkimmerABC):
                 "muonkin",
                 "muonDphiAK8",
             ],
-            "control-zgamma": [
-                "egammatrigger",
-                "lumimask",
-                "metfilter",
-                "badcrystal",
-                "minjetkin_zgamma",
-                "atleastonephoton",
-                "antiak4btagMedium",
-            ],
-            "control-zmumu": [
-                "muontrigger",
-                "lumimask",
-                "metfilter",
-                "badcrystal",
-                "twoloosemuon",
-                "twomuon_zmm",
-                "muonkin_leadzmm",
-                "muonpairkin_zmm",
-            ],
+            # "control-zgamma": [
+            #     "egammatrigger",
+            #     "lumimask",
+            #     "metfilter",
+            #     "badcrystal",
+            #     "minjetkin_zgamma",
+            #     "atleastonephoton",
+            #     "antiak4btagMedium",
+            # ],
+            # "control-zmumu": [
+            #     "muontrigger",
+            #     "lumimask",
+            #     "metfilter",
+            #     "badcrystal",
+            #     "twoloosemuon",
+            #     "twomuon_zmm",
+            #     "muonkin_leadzmm",
+            #     "muonpairkin_zmm",
+            # ],
         }
         if self._evaluate_BDT:
             #replace orthogonality cuts with BDT score
