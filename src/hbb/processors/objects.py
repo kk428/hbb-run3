@@ -51,7 +51,11 @@ def loose_muons(muons: MuonArray, pt_type):
         (getattr(muons, pt_type) > 10)
         & (np.abs(muons.eta) < 2.4)
         & (muons.looseId)
+<<<<<<< HEAD
         & (muons.pfRelIso04_all < 0.25) # PFRelIso Loose Requirement
+=======
+        & (muons.pfRelIso04_all < 0.25)
+>>>>>>> 025753d (muons.pfRelIso04_all < 0.25 to match upstream)
         & (
             ((abs(muons.eta) < 1.479) & (abs(muons.dz) < 0.1) & (abs(muons.dxy) < 0.05))
             | ((abs(muons.eta) >= 1.479) & (abs(muons.dz) < 0.2) & (abs(muons.dxy) < 0.1))
