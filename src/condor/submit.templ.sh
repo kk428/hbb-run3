@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # remove old files
-rm *.pkl
-rm *.parquet
+rm -f *.pkl
+rm -f *.parquet
 
 for t2_prefix in ${t2_prefixes}
 do
@@ -34,16 +34,28 @@ pip install git+https://github.com/scikit-hep/coffea.git@25cc7d0ad85c73422090bf9
 python3 -m pip install --user "tritonclient[grpc]"
 
 # run code
+extra_args=""
 if [[ $BDT == True ]]; then
     echo "BDT option enabled!"
+    extra_args="$${extra_args} --BDT"
     if [[ $ttbar_category == True ]]; then
         echo "TTBar category option enabled!"
-        python -u -W ignore $script --BDT --ttbar_category --year $year --starti $starti --endi $endi --samples $sample --subsamples $subsample --nano-version ${nano_version} --${run_mode}  --syst_variation ${syst_variation}
-    else
-        python -u -W ignore $script --BDT --year $year --starti $starti --endi $endi --samples $sample --subsamples $subsample --nano-version ${nano_version} --${run_mode}  --syst_variation ${syst_variation}
+        extra_args="$${extra_args} --ttbar_category"
     fi
-else
-    python -u -W ignore $script --year $year --starti $starti --endi $endi --samples $sample --subsamples $subsample --nano-version ${nano_version} --${run_mode}  --syst_variation ${syst_variation}
+fi
+
+# Only pass --syst_variation for non-nominal jobs, so nominal jobs also work with a
+# run.py that has no systematics option.
+outsuffix=""
+if [[ "${syst_variation}" != "nominal" ]]; then
+    extra_args="$${extra_args} --syst_variation ${syst_variation}"
+    outsuffix="_${syst_variation}"
+fi
+
+if ! python -u -W ignore $script $${extra_args} --year $year --starti $starti --endi $endi --samples $sample --subsamples $subsample --nano-version ${nano_version} --${run_mode}
+then
+    echo "ERROR: $script failed; nothing will be copied to EOS."
+    exit 1
 fi
 # Move final output to EOS
 # This new logic recursively copies the region directories created by the processor
@@ -53,13 +65,15 @@ fi
 
 # 1. First, handle the githash and pickle files
 xrdfs ${t2_prefixes} mkdir -p "/${outdir}/githashes"
-xrdcp -f commithash.txt "${t2_prefixes}/${outdir}/githashes/commithash_${jobnum}.txt"
+xrdcp -f commithash.txt "${t2_prefixes}/${outdir}/githashes/commithash_${jobnum}$${outsuffix}.txt"
 
 xrdfs ${t2_prefixes} mkdir -p "/${outdir}/pickles"
-xrdcp -f *.pkl "${t2_prefixes}/${outdir}/pickles/out_${jobnum}.pkl"
+xrdcp -f *.pkl "${t2_prefixes}/${outdir}/pickles/out_${jobnum}$${outsuffix}.pkl"
 
 # 2. Next, handle the combined parquet files
 for file in *.parquet; do
+    # skip if no parquet files were produced (the glob stays literal)
+    [[ -e "$${file}" ]] || continue
     # Extract the region name from the local filename (e.g., gets "control-tt" from "control-tt.parquet")
     base_file=$$(basename "$${file}" ".parquet")
     region_name="$${base_file##*_}"
@@ -77,6 +91,6 @@ done
 
 
 
-rm *.parquet
-rm *.pkl
-rm commithash.txt
+rm -f *.parquet
+rm -f *.pkl
+rm -f commithash.txt

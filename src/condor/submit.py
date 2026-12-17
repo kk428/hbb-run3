@@ -46,6 +46,19 @@ def main(args):
         + [f"{var}_{dir}" for var in egm_variations for dir in ["Up", "Down"]]
     )
 
+    # Which variations to submit. Default is nominal only; pass `--syst-variations all`
+    # for every variation, or list specific ones. getattr keeps this working if a
+    # wrapper (e.g. submit_from_yaml.py) builds `args` without this option.
+    requested = getattr(args, "syst_variations", None) or ["nominal"]
+    if requested == ["all"]:
+        mc_variations = total_variations
+    else:
+        unknown = [v for v in requested if v not in total_variations]
+        if unknown:
+            raise ValueError(f"Unknown systematic variation(s): {unknown}")
+        mc_variations = requested
+    print(f"Systematic variations to submit for MC: {mc_variations}")
+
     if args.site == "lpc":
         try:
             proxy = os.environ["X509_USER_PROXY"]
@@ -102,7 +115,7 @@ def main(args):
 
             for j in range(njobs):
                 
-                for syst_var in ["nominal"] if "Run202" in subsample else total_variations:
+                for syst_var in ["nominal"] if "Run202" in subsample else mc_variations:
 
                     prefix = f"{args.year}_{subsample}"
                     localcondor = f"{local_dir}/{prefix}_{j}_{syst_var}.jdl"
@@ -193,6 +206,14 @@ def parse_args(parser):
         action="store_true",
         help="Adds a ttbar category to the BDT categorization",
         default=False,
+    )
+    parser.add_argument(
+        "--syst-variations",
+        nargs="+",
+        default=["nominal"],
+        help="Systematic variations to submit for MC: 'nominal' (default), 'all', "
+        "or an explicit list such as JER_Up JER_Down. Data is always nominal only.",
+        type=str,
     )
 
 
